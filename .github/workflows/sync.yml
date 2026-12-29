@@ -83,3 +83,16 @@ jobs:
           gh issue create --title "$TITLE" --body "$WHY The course keeps offering the previous mirror firmware (experimental, behind the setting). Rebase the branch panel-push onto the release (this also updates pull request isod89/sloop-fm1#141), then run this workflow with *Rebuild the experimental mirror firmware*.
 
           Run: $RUN"
+      # GitHub pauses a scheduled workflow after 60 days without a commit: a quiet month gets one small commit
+      - name: Keep the nightly check active
+        if: always()
+        run: |
+          git pull --rebase --quiet || true
+          if [ $(( $(date +%s) - $(git log -1 --format=%ct) )) -gt $(( 30 * 86400 )) ]; then
+            git config user.name "sloop-course-sync"
+            git config user.email "actions@users.noreply.github.com"
+            date -u +%Y-%m-%dT%H:%M:%SZ > .keepalive
+            git add .keepalive
+            git commit -m "Keep the nightly check active (no SLOOP release for 30 days)"
+            git push
+          fi
